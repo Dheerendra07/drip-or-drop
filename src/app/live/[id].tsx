@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, withDelay, Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, IconButton } from '@/components/Button';
+import { Confetti } from '@/components/Confetti';
 import { Icon } from '@/components/Icon';
 import { HeatMeter, TimerRing } from '@/components/Meters';
 import { Glows } from '@/components/Screen';
@@ -52,23 +53,6 @@ function Bubble({ drip, x, onDone }: { drip: boolean; x: number; onDone: () => v
       <Icon name={drip ? 'drip' : 'drop'} size={26} active />
     </Animated.View>
   );
-}
-
-const CONFETTI = ['#FF5E5E', '#FFD464', '#A1E3FF', '#E23C64', '#FECF6A'];
-function Confetti({ width, height }: { width: number; height: number }) {
-  const [parts] = useState(() => Array.from({ length: 36 }, (_, i) => ({ i, a: Math.random() * Math.PI * 2, v: 260 + Math.random() * 420, r: Math.random() * 360, c: CONFETTI[i % 5] })));
-  return <View pointerEvents="none" style={StyleSheet.absoluteFill}>{parts.map((p) => <Piece key={p.i} p={p} cx={width / 2} cy={height * 0.5} />)}</View>;
-}
-function Piece({ p, cx, cy }: { p: { a: number; v: number; r: number; c: string }; cx: number; cy: number }) {
-  const t = useSharedValue(0);
-  useEffect(() => { t.set(withTiming(1, { duration: 2200, easing: Easing.linear })); }, [t]);
-  const st = useAnimatedStyle(() => {
-    const s = t.value * 2.2;
-    const x = Math.cos(p.a) * p.v * (1 - Math.exp(-s * 1.6)) / 1.6;
-    const y = Math.sin(p.a) * p.v * (1 - Math.exp(-s * 1.6)) / 1.6 - 300 * s + 450 * s * s;
-    return { opacity: 1 - t.value, transform: [{ translateX: cx + x }, { translateY: cy + y }, { rotate: `${p.r + s * 400}deg` }, { scaleY: Math.cos(s * 8) }] };
-  });
-  return <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: 8, height: 14, borderRadius: 2, backgroundColor: p.c }, st]} />;
 }
 
 /** UP-07 → RES-01 → RES-02/03: going live, live results, verdict. */
@@ -196,7 +180,7 @@ export default function Live() {
         {final ? (
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Button kind="secondary" label="Share" icon="share" style={{ flex: 1 }}
-              onPress={() => Share.share({ message: `My fit got ${final.pct}% Drip on Drip or Drop 🔥 Rate fits in 30 seconds.` }).catch(() => {})} />
+              onPress={() => router.push({ pathname: '/share', params: { id } })} />
             <Button label="Done" style={{ flex: 1.4 }} onPress={() => router.replace('/(tabs)')} />
           </View>
         ) : (

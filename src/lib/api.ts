@@ -1,5 +1,6 @@
 import type {
-  BoardEntry, FeedFit, FitResult, MyFit, NewFit, NotifyPrefs, Profile, ReportReason, Stats, Vote, VoteResult,
+  ActiveDays, Activity, BoardEntry, BoardPeriod, ClientConfig, FeedFit, FitResult, MyFit, NewFit, NotifyPrefs, Profile,
+  PublicProfile, RemovedFit, ReportReason, Restriction, Stats, Vote, VoteResult,
 } from './types';
 
 export type AuthChannel = { kind: 'email'; email: string } | { kind: 'phone'; phone: string };
@@ -8,6 +9,9 @@ export type Unsubscribe = () => void;
 /** Everything the screens need from a backend. Implemented by Supabase and by an in-memory demo. */
 export interface Api {
   readonly mode: 'supabase' | 'demo';
+
+  /** works signed out: minimum app version, store links (SYS-06) */
+  clientConfig(): Promise<ClientConfig>;
 
   // auth
   getUserId(): Promise<string | null>;
@@ -38,7 +42,20 @@ export interface Api {
   watchFit(fitId: string, cb: (r: { drip: number; drop: number }) => void): Unsubscribe;
 
   // board
-  leaderboard(): Promise<BoardEntry[]>;
+  leaderboard(period?: BoardPeriod, friends?: boolean): Promise<BoardEntry[]>;
+
+  // people
+  profile(username: string): Promise<PublicProfile>;
+  setFollow(userId: string, on: boolean): Promise<void>;
+  activity(): Promise<Activity>;
+  markActivitySeen(): Promise<void>;
+  /** YYYY-MM-DD, at most 62 days apart */
+  activeDays(from: string, to: string): Promise<ActiveDays>;
+
+  // moderation
+  removedFit(fitId: string): Promise<RemovedFit | null>;
+  restriction(): Promise<Restriction | null>;
+  appeal(message?: string): Promise<void>;
 
   // account
   requestDeletion(): Promise<void>;

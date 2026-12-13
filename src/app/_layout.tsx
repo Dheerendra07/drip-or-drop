@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { ToastProvider } from '@/components/Toast';
+import { UpdateGate } from '@/features/system/ForceUpdate';
 import { SessionProvider } from '@/lib/session';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
@@ -28,8 +29,14 @@ function Shell() {
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         <Stack.Screen name="create" options={{ presentation: 'transparentModal', animation: 'none' }} />
         <Stack.Screen name="live/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="milestone" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="share" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="rejected" options={{ animation: 'fade' }} />
+        <Stack.Screen name="restricted" options={{ animation: 'fade' }} />
+        <Stack.Screen name="update" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack>
       <OfflineBanner />
+      <UpdateGate />
     </>
   );
 }

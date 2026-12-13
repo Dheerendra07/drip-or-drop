@@ -8,6 +8,7 @@ import { Button, IconButton } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { Screen } from '@/components/Screen';
 import { T } from '@/components/Text';
+import { profileDraft } from '@/features/setup/draft';
 import { api } from '@/lib';
 import { useSession } from '@/lib/session';
 import { ageFrom } from '@/lib/age';
@@ -49,10 +50,10 @@ export default function SetupProfile() {
 
   return (
     <Screen back={async () => { await api.signOut(); router.replace('/welcome'); }} title="" scroll
-      footer={<Button label="Continue" disabled={!ready} onPress={() => router.push({
-        pathname: '/setup/vibes',
-        params: { name: name.trim(), username: u, birthdate: `${dob.y}-${dob.m.padStart(2, '0')}-${dob.d.padStart(2, '0')}`, avatar: avatar ?? '' },
-      })} />}>
+      footer={<Button label="Continue" disabled={!ready} onPress={() => {
+        profileDraft.set({ name: name.trim(), username: u, birthdate: `${dob.y}-${dob.m.padStart(2, '0')}-${dob.d.padStart(2, '0')}`, avatar });
+        router.push('/setup/vibes');
+      }} />}>
       <T v="micro" c="textSecondary">STEP 1 OF 2</T>
       <T v="displayL" style={{ marginTop: 6 }} accessibilityRole="header">Make it yours</T>
       <T v="body" c="textSecondary" style={{ marginTop: 8 }}>Pick a name people will hype in the comments.</T>

@@ -1,0 +1,30 @@
+# Render Blueprint: the web build of the app as a free static site.
+# Dashboard → New → Blueprint → pick this repo. Every pull request also gets its own preview URL.
+#
+# With no Supabase keys the site runs in demo mode (in-memory data, any 6-digit code signs in).
+# To use the real backend, add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY under the
+# service's Environment tab and redeploy: Expo bakes EXPO_PUBLIC_* values in at build time.
+services:
+  - type: web
+    runtime: static
+    name: drip-or-drop
+    buildCommand: npm ci && npx expo export --platform web --output-dir dist
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22" # same as CI
+    routes:
+      # app.json web.output is "single": one index.html, Expo Router handles every path in the browser
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # bundles and assets have content hashes in their names, so they can be cached for good
+      - path: /_expo/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    previews:
+      generation: automatic

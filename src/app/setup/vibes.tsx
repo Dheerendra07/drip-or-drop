@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -7,6 +7,8 @@ import { Chip } from '@/components/Controls';
 import { Screen } from '@/components/Screen';
 import { T } from '@/components/Text';
 import { useToast } from '@/components/Toast';
+import { tutorialStore } from '@/features/feed/Tutorial';
+import { profileDraft } from '@/features/setup/draft';
 import { api } from '@/lib';
 import { VIBES } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
@@ -18,20 +20,26 @@ export default function SetupVibes() {
   const router = useRouter();
   const toast = useToast();
   const { setProfile } = useSession();
-  const { name, username, birthdate, avatar } = useLocalSearchParams<{ name: string; username: string; birthdate: string; avatar?: string }>();
+  const [draft] = useState(profileDraft.get);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   const toggle = (v: string) => setPicked((p) => (p.includes(v) ? p.filter((x) => x !== v) : [...p, v]));
+
+  // opened directly (e.g. a reload on web): step 1's answers are gone, so start there
+  if (!draft) return <Redirect href="/setup/profile" />;
+  const { name, username, birthdate, avatar } = draft;
 
   async function finish() {
     setBusy(true);
     try {
       let p = await api.completeProfile({ username, displayName: name, birthdate, vibes: picked });
       if (avatar) { const url = await api.setAvatar(avatar).catch(() => null); if (url) p = { ...p, avatarUrl: url }; }
+      profileDraft.clear();
       setProfile(p);
       haptic.reward();
-      router.replace('/(tabs)');
+      await tutorialStore.start();
+      router.replace('/setup/camera');
     } catch (e) {
       haptic.error();
       toast({ text: errorCopy(e), icon: 'close', tone: 'error' });
