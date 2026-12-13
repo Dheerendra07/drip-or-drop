@@ -33,13 +33,13 @@ export default function Privacy() {
         </View>
       </View>
       <Group label="Your fits">
-        <ListRow icon="leaderboard" title="Show me on the board" subtitle="Your best fits can rank in Top fits" toggle={profile?.showScore ?? true} onToggle={(v) => set({ showScore: v })} />
+        <ListRow icon="leaderboard" title="Show my scores" subtitle="Your best fits can rank in Top fits, and your Drip % shows on your profile" toggle={profile?.showScore ?? true} onToggle={(v) => set({ showScore: v })} />
       </Group>
       <Group label="Community rules">
         <View style={{ padding: 16, borderRadius: 22, backgroundColor: t.surfaceCard, borderWidth: 1, borderColor: t.strokeSubtle, gap: 10 }}>
-          {RULES.map((r) => (
+          {RULES.map((r, i) => (
             <View key={r} style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: t.brandDrip, marginTop: 8 }} />
+              <T v="numberS" c="textAccent" style={{ width: 16, marginTop: 1 }}>{i + 1}</T>
               <T v="callout" style={{ flex: 1 }}>{r}</T>
             </View>
           ))}

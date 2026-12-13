@@ -142,7 +142,8 @@ export default function Create() {
                 <T v="bodyStrong">Uploads paused for {hours} h</T>
                 <T v="caption" c="textSecondary">A recent fit broke a community rule. You can still vote, keep your streak and climb the board.</T>
               </View>
-              <Button kind="secondary" label="Keep voting" onPress={() => close()} />
+              <Button label="See why" onPress={() => close(() => router.replace('/restricted'))} />
+              <Button kind="ghost" label="Keep voting" onPress={() => close()} />
             </Animated.View>
           ) : (
             <>

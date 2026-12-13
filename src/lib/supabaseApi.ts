@@ -8,7 +8,8 @@ import { Platform } from 'react-native';
 import type { Api, AuthChannel } from './api';
 import { DEFAULT_NOTIFY } from './api';
 import { compressForUpload } from './image';
-import { ApiError, type FeedFit, type Profile, type Stats } from './types';
+import { ApiError, type ActivityItem, type FeedFit, type Profile, type Stats } from './types';
+import { parseClientConfig } from './version';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -49,8 +50,17 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     notify: { ...DEFAULT_NOTIFY, ...(r.notify ?? {}) },
   });
 
+  const fitUrl = (path: string | null) => (path ? publicUrl('fits', path) : null);
+  const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
+
   return {
     mode: 'supabase',
+
+    async clientConfig() {
+      const { data, error } = await sb.rpc('client_config');
+      if (error) fail(error);
+      return parseClientConfig(data);
+    },
 
     getUserId: uid,
     onAuthChange(cb) {
@@ -133,18 +143,21 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       if (error) fail(error);
       return {
         fits: data.fits, avgPct: data.avg_pct, votesGiven: data.votes_given, streak: data.streak,
-        streakBest: data.streak_best, credits: data.credits, votesToNextCredit: data.votes_to_next_credit,
-        uploadPausedUntil: data.upload_paused_until ? Date.parse(data.upload_paused_until) : null,
+        streakBest: data.streak_best, votedToday: !!data.voted_today, freezeReady: !!data.freeze_ready,
+        credits: data.credits, votesToNextCredit: data.votes_to_next_credit,
+        uploadPausedUntil: ms(data.upload_paused_until),
+        bestPct: data.best_pct ?? null, bestRank: data.best_rank ?? null, daysPosted: data.days_posted ?? 0,
+        followers: data.followers ?? 0, following: data.following ?? 0,
       };
     },
     async myFits() {
       const id = await uid();
-      const { data, error } = await sb.from('fits').select('id, photo_path, caption, drip, drop, created_at, live_until')
-        .eq('user_id', id!).eq('status', 'active').order('created_at', { ascending: false }).limit(60);
+      const { data, error } = await sb.from('fits').select('id, photo_path, caption, drip, drop, created_at, live_until, status')
+        .eq('user_id', id!).in('status', ['active', 'removed']).order('created_at', { ascending: false }).limit(60);
       if (error) fail(error);
       return (data ?? []).map((f: any) => ({
         id: f.id, photoUrl: publicUrl('fits', f.photo_path), caption: f.caption, drip: f.drip, drop: f.drop,
-        createdAt: Date.parse(f.created_at), liveUntil: Date.parse(f.live_until),
+        createdAt: Date.parse(f.created_at), liveUntil: Date.parse(f.live_until), status: f.status,
       }));
     },
 
@@ -162,6 +175,7 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       if (error) fail(error);
       return {
         agreePct: data.agree_pct, drip: data.drip, drop: data.drop, streak: data.streak, streakUp: data.streak_up,
+        froze: !!data.froze, milestone: !!data.milestone,
         credits: data.credits, creditEarned: data.credit_earned, votesGiven: data.votes_given,
       };
     },
@@ -208,13 +222,66 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       return () => { sb.removeChannel(ch); };
     },
 
-    async leaderboard() {
-      const { data, error } = await sb.rpc('leaderboard_today', { p_limit: 20 });
+    async leaderboard(period = 'today', friends = false) {
+      const { data, error } = await sb.rpc('leaderboard', { p_period: period, p_friends: friends, p_limit: 30 });
       if (error) fail(error);
       return (data ?? []).map((r: any) => ({
         fitId: r.fit_id, userId: r.user_id, username: r.username, avatarUrl: r.avatar_url,
-        photoUrl: publicUrl('fits', r.photo_path), pct: r.pct, votes: r.votes,
+        photoUrl: publicUrl('fits', r.photo_path), pct: r.pct, votes: r.votes, fitCount: r.fit_count ?? 1,
       }));
+    },
+
+    async profile(username) {
+      const { data: p, error } = await sb.rpc('profile_view', { p_username: username });
+      if (error) fail(error);
+      return {
+        id: p.id, username: p.username, displayName: p.display_name, avatarUrl: p.avatar_url, vibes: p.vibes ?? [],
+        city: p.city, streak: p.streak, fits: p.fits, avgPct: p.avg_pct, weekRank: p.week_rank,
+        followers: p.followers, following: p.following, isMe: p.is_me, isFollowing: p.is_following, followsYou: p.follows_you,
+        mutuals: (p.mutuals ?? []).map((m: any) => ({ username: m.username, avatarUrl: m.avatar_url })),
+        best: (p.best ?? []).map((b: any) => ({ id: b.id, photoUrl: publicUrl('fits', b.photo_path), caption: b.caption, votes: b.votes, pct: b.pct })),
+      };
+    },
+    async setFollow(userId, on) {
+      const { error } = await sb.rpc('set_follow', { p_user: userId, p_on: on });
+      if (error) fail(error);
+    },
+    async activity() {
+      const { data, error } = await sb.rpc('my_activity', { p_limit: 40 });
+      if (error) fail(error);
+      const items: ActivityItem[] = (data?.items ?? []).map((i: any): ActivityItem => {
+        const at = Date.parse(i.happened_at);
+        if (i.kind === 'follow') return { kind: 'follow', at, userId: i.actor_id, username: i.actor_username, avatarUrl: i.actor_avatar, iFollow: !!i.i_follow };
+        if (i.kind === 'removed') return { kind: 'removed', at, fitId: i.fit_id, photoUrl: fitUrl(i.photo_path)!, caption: i.caption };
+        return { kind: 'result', at, fitId: i.fit_id, photoUrl: fitUrl(i.photo_path)!, caption: i.caption, pct: i.pct, votes: i.votes };
+      });
+      return { seenAt: ms(data?.seen_at) ?? 0, items };
+    },
+    async markActivitySeen() {
+      const { error } = await sb.rpc('mark_activity_seen');
+      if (error) fail(error);
+    },
+    async activeDays(from, to) {
+      const { data, error } = await sb.rpc('my_active_days', { p_from: from, p_to: to });
+      if (error) fail(error);
+      return { active: data?.active ?? [], frozen: data?.frozen ?? [] };
+    },
+
+    async removedFit(fitId) {
+      const { data, error } = await sb.rpc('removed_fit', { p_fit: fitId });
+      if (error) fail(error);
+      if (!data) return null;
+      return { id: data.id, photoUrl: fitUrl(data.photo_path)!, reason: data.reason, removedAt: ms(data.removed_at) };
+    },
+    async restriction() {
+      const { data, error } = await sb.rpc('my_restriction');
+      if (error) fail(error);
+      if (!data) return null;
+      return { until: Date.parse(data.until), reason: data.reason, fitId: data.fit_id, photoUrl: fitUrl(data.photo_path), appealed: !!data.appealed };
+    },
+    async appeal(message) {
+      const { error } = await sb.rpc('appeal_restriction', { p_message: message ?? null });
+      if (error) fail(error);
     },
 
     async requestDeletion() {

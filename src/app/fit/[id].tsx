@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Share, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { HeatMeter, Skeleton } from '@/components/Meters';
@@ -17,6 +17,7 @@ export default function FitDetail() {
   const { t } = useTheme();
   const { width } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const [fit, setFit] = useState<MyFit | null>(null);
   const [res, setRes] = useState<FitResult | null>(null);
 
@@ -29,7 +30,7 @@ export default function FitDetail() {
   const v = res ? verdictFor(res.pct, res.total) : null;
   return (
     <Screen back title={fit?.caption ?? 'Your fit'} scroll
-      footer={res ? <Button kind="secondary" label="Share verdict" icon="share" onPress={() => Share.share({ message: `My fit got ${res.pct}% Drip on Drip or Drop 🔥` }).catch(() => {})} /> : undefined}>
+      footer={res ? <Button kind="secondary" label="Share verdict" icon="share" onPress={() => router.push({ pathname: '/share', params: { id } })} /> : undefined}>
       {fit ? <Image source={fit.photoUrl} contentFit="cover" style={{ width: w, height: w * 1.1, borderRadius: 30, backgroundColor: t.surfaceTrack }} /> : <Skeleton w={w} h={w * 1.1} r={30} />}
       {res && v ? (
         <View style={{ marginTop: 20, gap: 14 }}>

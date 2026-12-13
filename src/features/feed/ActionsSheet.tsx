@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -24,6 +25,7 @@ const REASONS: { key: ReportReason; label: string }[] = [
 /** VOTE-08 card actions → report flow → SYS-04 report sent. */
 export function ActionsSheet({ fit, onClose, onRemove }: { fit: FeedFit | null; onClose: () => void; onRemove: (f: FeedFit) => void }) {
   const { t } = useTheme();
+  const router = useRouter();
   const [step, setStep] = useState<'menu' | 'report' | 'sent'>('menu');
   const [block, setBlock] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -42,6 +44,8 @@ export function ActionsSheet({ fit, onClose, onRemove }: { fit: FeedFit | null; 
     <Sheet open={!!fit} onClose={onClose} title={step === 'menu' ? 'This fit' : step === 'report' ? 'Why are you reporting it?' : undefined}>
       {step === 'menu' ? (
         <View style={{ gap: 10 }}>
+          <ListRow icon="profile" title={`View @${f.username}`} subtitle="Their best fits and streak"
+            onPress={() => { onClose(); router.push({ pathname: '/u/[username]', params: { username: f.username } }); }} />
           <ListRow icon="eye" title="Not interested" subtitle="Skip it without voting" onPress={() => { onRemove(f); onClose(); }} />
           <ListRow icon="close" title={`Hide @${f.username}`} subtitle="You won’t see their fits again" tint={t.surfaceTrack}
             onPress={async () => { await api.block(f.userId).catch(() => {}); onRemove(f); onClose(); }} />

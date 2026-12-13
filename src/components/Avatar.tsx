@@ -12,7 +12,8 @@ export function Avatar({ src, size = 44, streak, name }: { src?: Photo | null; s
   const initial = (name ?? '?').replace('@', '').slice(0, 1).toUpperCase();
   return (
     <View style={{ width: size, height: size }} accessibilityLabel={name ? `${name}${streak ? `, ${streak}-day streak` : ''}` : undefined}>
-      <View style={{ width: size, height: size, borderRadius: size / 2, padding: 2.5, backgroundColor: streak ? t.brandDrip : t.glassStroke }}>
+      {/* ring: gold once the streak has earned the On Fire badge (7 days), coral before that */}
+      <View style={{ width: size, height: size, borderRadius: size / 2, padding: 2.5, backgroundColor: streak ? (streak >= 7 ? t.brandTimer : t.brandDrip) : t.glassStroke }}>
         {src ? (
           <Image source={src} contentFit="cover" contentPosition="top" transition={150}
             style={{ flex: 1, borderRadius: size / 2, borderWidth: 2, borderColor: t.bgBase }} />

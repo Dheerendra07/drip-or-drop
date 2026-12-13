@@ -12,7 +12,7 @@ import { useToast } from '@/components/Toast';
 import { api } from '@/lib';
 import { OCCASIONS, VIBES } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
-import { errorCopy } from '@/lib/types';
+import { ApiError, errorCopy } from '@/lib/types';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** UP-05/06: caption, occasion, tags, audience → go live. */
@@ -37,6 +37,10 @@ export default function UploadDetails() {
       router.replace({ pathname: '/live/[id]', params: { id: fit.id, until: String(fit.liveUntil), photo: uri } });
     } catch (e) {
       haptic.error();
+      const code = e instanceof ApiError ? e.code : '';
+      if (code === 'uploads_paused') { router.replace('/restricted'); return; }
+      // future server-side photo checks answer with rejected_<reason> (see README)
+      if (code.startsWith('rejected_')) { router.replace({ pathname: '/rejected', params: { reason: code.slice('rejected_'.length) } }); return; }
       toast({ text: errorCopy(e), icon: 'close', tone: 'error' });
     } finally { setBusy(false); }
   }
